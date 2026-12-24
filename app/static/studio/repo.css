@@ -1,0 +1,16 @@
+#github{height:auto;padding:20px 20px 0;line-height:1.5;background:var(--paper)}
+.repoCard{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:clamp(300px,40vh,460px);border-radius:16px;border:1px solid var(--line);background:radial-gradient(ellipse at center,var(--paper) 10%,transparent 80%),radial-gradient(#b3603823 .9px,transparent 1px) 0 0/14px 14px,#fbf2e6;padding:20px 6%;text-align:center}
+.dark .repoCard{background-color:#211c1e}
+.repoArt{width:min(100%,250px);height:106px;stroke:none;filter:drop-shadow(0 6px 5px #78230e20);transition:transform .3s}
+.repoCard:focus-within .repoArt{transform:translateY(-4px)}
+.repoCard h3{font:normal 28px/1.15 Georgia,serif;letter-spacing:-.8px;margin:10px 0 6px;color:var(--ink)}
+.repoCard p{font-size:13px;margin:0}
+.repoField{width:min(100%,480px);display:flex;align-items:center;gap:10px;margin-top:20px;background:var(--paper);border:1px solid #d8bba6;border-radius:12px;padding:7px 8px 7px 14px;box-shadow:0 3px 6px #76281208}
+.repoField:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px #cd42241c}
+.repoField>svg{flex:none;color:var(--muted)}
+#github #url{background:none;border:0;outline:0;min-width:0;padding:6px 0;color:var(--ink);font:14px system-ui}
+#repoAction{background:var(--wash);border-radius:7px;font-size:13px;color:var(--mint);padding:8px 13px}
+#repoAction:hover{box-shadow:inset 0 0 0 1px var(--mint)}
+#repoStatus{min-height:20px;max-width:100%;margin-top:9px;color:var(--green);font:600 12px/1.5 system-ui;overflow-wrap:anywhere}
+#repoStatus.invalid{color:var(--mint)}
+@media(max-width:520px){#github{padding:12px 12px 0}.repoCard{padding:16px 10px}.repoCard h3{font-size:23px}.repoField{padding-left:9px;gap:6px}.repoField>svg{display:none}#github #url{font-size:12px}#repoAction{padding:8px}}

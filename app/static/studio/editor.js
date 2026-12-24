@@ -1,0 +1,285 @@
+
+// Move the individual ribs of the sculpture, keeping its ground shadow fixed.
+(() => {
+  const sculpture = document.querySelector('.sculpture');
+  const ribs = Array.from(sculpture.querySelectorAll('ellipse[transform]'), (rib, i) => ({
+    rib, x: rib.cx.baseVal.value, y: rib.cy.baseVal.value,
+    original: rib.getAttribute('transform'), phase: i * 0.067 + 0.7,
+    tilt: i * 0.066 - 1
+  }));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false, frame = 0, last = null, phase = 0;
+  function animate(now) {
+    if (last !== null) phase = (phase + Math.min(now - last, 64) * Math.PI / 8000) % (2 * Math.PI);
+    last = now;
+    for (const r of ribs) {
+      const dy = 85 + 29 * Math.sin(r.phase - phase) - r.y;
+      const angle = 30 * Math.sin(r.tilt - phase);
+      r.rib.setAttribute('transform', 'translate(0 ' + dy.toFixed(3) + ') rotate(' +
+        angle.toFixed(3) + ' ' + r.x + ' ' + r.y + ')');
+    }
+    frame = requestAnimationFrame(animate);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    last = null;
+    if (reduced.matches) {
+      phase = 0;
+      for (const r of ribs) r.rib.setAttribute('transform', r.original);
+    } else if (visible && !document.hidden) {
+      frame = requestAnimationFrame(animate);
+    }
+  }
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(sculpture);
+})();
+
+const $ = id => document.getElementById(id), editor = $('code');
+let flagged=[], selectedLine=0;
+let numberedLines=0;
+function drawNumbers(){
+ const column=$('numbers');
+ column.hidden=!numberedLines;
+ if(!numberedLines){column.textContent='';return}
+ const first=Math.floor(editor.scrollTop/24);
+ const visible=Math.min(Math.max(0,numberedLines-first),Math.ceil(editor.clientHeight/24)+2);
+ column.textContent=Array.from({length:visible},(_,i)=>first+i+1).join('\n');
+ column.style.transform='translateY(-'+(editor.scrollTop%24)+'px)';
+}
+function drawMarks(){
+ drawNumbers(); window.syncInk?.();
+ const top=editor.scrollTop;
+ $('marks').innerHTML=flagged.map(n=>'<i class="'+(n===selectedLine?'selected':'')+'" style="top:'+(18+(n-1)*24-top)+'px"></i>').join('');
+}
+function focusLine(n){
+ selectedLine=n;
+ editor.scrollTop=Math.max(0,18+(n-1)*24-editor.clientHeight/2);
+ editor.scrollLeft=0;
+ editor.focus({preventScroll:true});
+ editor.scrollIntoView({block:'center'});
+ drawMarks();
+}
+function reset(){
+ $('result').replaceChildren();
+ flagged=[]; selectedLine=0;drawMarks();
+ $('result').classList.remove('show');
+ $('error').classList.remove('show');
+}
+let languageTimer, languageVersion=0;
+function previewLanguage(){
+ const version=++languageVersion;
+ clearTimeout(languageTimer);
+ const code=editor.value.trim().slice(0,12000);
+ $('language').textContent=code?'Detecting…':'Auto-detect';
+ if(!code)return;
+ languageTimer=setTimeout(async()=>{
+   let label='Detect on analysis';
+   try{
+     const response=await fetch('/api/language',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+     if(response.ok){
+       const data=await response.json();
+       if(data.language!=='Unknown')label=data.language;
+     }
+   }catch{}
+   if(version===languageVersion){$('language').textContent=label;window.paint?.()}
+ },300);
+}
+function update(){
+ $("dropHint").textContent="or drop a source file";
+ window.paint?.(); previewLanguage();
+ reset();
+ const value=editor.value;
+ const n=value ? value.split('\n').length - Number(value.endsWith('\n')) : 0;
+ numberedLines=n;
+ editor.parentElement.style.setProperty('--gutter',(24+8*Math.max(2,String(n).length))+'px');
+ $('lineTotal').textContent=n+(n===1?' line':' lines');
+ $('chars').textContent=value.length+' chars';
+ drawMarks();
+}
+editor.oninput=update;
+editor.onscroll=drawMarks;
+$('example').onclick=()=>{editor.value=`def group_by_status(tickets) -> dict:
+    groups = {}
+    for ticket in tickets:
+        status = ticket.get("status", "open")
+        groups.setdefault(status, []).append(ticket)
+    return groups
+
+
+tickets = [
+    {"id": 1, "status": "closed"},
+    {"id": 2, "status": "open"},
+]
+print(group_by_status(tickets))`;editor.setSelectionRange(0,0);editor.scrollTop=0;update();editor.focus()};
+$('clear').onclick=()=>{editor.value='';update();editor.focus()};
+$('file').onchange=$('url').oninput=reset;
+document.onkeydown=e=>{if($('dialog').open)return;if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();$('analyze').click()}};
+if(!/Mac/.test(navigator.platform)) document.querySelector('kbd').textContent='Ctrl ↵';
+update();
+let mode = 'paste';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function tone(score) {
+  if (score >= 0.58) return 'var(--ai)';
+  if (score <= 0.42) return 'var(--human)';
+  return 'var(--mix)';
+}
+
+function show(m) {
+  reset(); mode = m;
+  for (const id of ['paste', 'zip', 'github']) {
+    document.getElementById(id).hidden = id !== m;
+    document.getElementById('tab-' + id).classList.toggle('active', id === m);
+  }
+  document.getElementById('analyze-label').textContent =
+    m === 'zip' ? 'Analyze archive' : m === 'github' ? 'Analyze repository' : 'Analyze code';
+}
+
+function setBusy(on, label) {
+  const btn = document.getElementById('analyze');
+  document.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=on);
+  $('empty').querySelector('h3').textContent=on?'Analyzing…':'Ready to analyze';
+  btn.classList.remove('done');
+  btn.classList.toggle('busy', on);
+  btn.setAttribute('aria-busy',String(on));
+  $('empty').classList.toggle('scanning',on);
+  $('empty').querySelector('p').textContent=on?'Checking code patterns and reviewing the source.':'Run an analysis to see the AI score, verdict, and file breakdown.';
+  document.getElementById('analyze-label').textContent = label;
+  document.getElementById('status').textContent = on ? 'Reading the code and scoring each file.' : '';
+}
+
+function fail(msg) {
+  const el = document.getElementById('error');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+async function run() {
+  if(mode==='github'&&!checkRepo(true)){repoURL.focus();return}
+  if(mode==='paste'&&!editor.value.trim()) return fail('Paste code or try the example first.');
+  try { await submitJob() } catch(e){setBusy(false,'');show(mode);fail(e.message)}
+}
+async function submitJob() {
+  document.body.classList.remove('wide','folded');
+  $('expand').textContent='⛶ Full screen';$('collapse').textContent='Hide';drawMarks();
+  const err = document.getElementById('error');
+  err.classList.remove('show');
+  document.getElementById('result').classList.remove('show');
+  const idle = mode === 'zip' ? 'Analyze archive' : mode === 'github' ? 'Analyze repository' : 'Analyze code';
+  setBusy(true, 'Analyzing…');
+  let res;
+  try {
+    if (mode === 'paste') {
+      res = await analyzeRequest('/api/analyze/code?local='+$('local').checked, {method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({code: document.getElementById('code').value})});
+    } else if (mode === 'zip') {
+      const file = document.getElementById('file').files[0];
+      if (!file) { setBusy(false, idle); fail('Choose a .zip file first.'); return; }
+      const fd = new FormData();
+      fd.append('file', file);
+      res = await analyzeRequest('/api/analyze/zip?local='+$('local').checked, {method: 'POST', body: fd});
+    } else {
+      res = await analyzeRequest('/api/analyze/github?local='+$('local').checked, {method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: document.getElementById('url').value})});
+    }
+  } catch (e) {
+    setBusy(false, idle);
+    fail(e.message || 'Unable to connect. Please retry.');
+    return;
+  }
+  if (!res.ok) {
+    setBusy(false, idle);
+    const detail=(await res.json()).detail; fail(typeof detail==='string'?detail:'Check the input and try again.');
+    return;
+  }
+  const {job_id} = await res.json();
+
+  while (true) {
+    await new Promise(r => setTimeout(r, 1500));
+    const response=await fetch('/api/jobs/'+job_id);
+    if(!response.ok) throw new Error('Unable to retrieve results. Please try again.');
+    const j=await response.json();
+    document.getElementById('status').textContent = j.status === 'running' || j.status === 'cloning'
+      ? 'Status: ' + j.status
+      : '';
+    if (j.status === 'done') {
+      $('analyze').classList.add('done');
+      $('analyze-label').textContent='✓ Analysis complete';
+      await new Promise(resolve=>setTimeout(resolve,480));
+      setBusy(false, idle); render(j.result); return;
+    }
+    $('analyze-label').textContent=j.status==='cloning'?'Fetching repository…':j.status==='queued'?'Queued…':'Reviewing code…';
+    if (j.status === 'failed') { setBusy(false, idle); fail(j.error || 'Analysis failed.'); return; }
+  }
+}
+
+function evidence(f){
+ const reasons=f.llm?.reasons || [];
+ const marks=f.highlights || [];
+ const local=f.local_score==null?'':'Local model '+Math.round(f.local_score*100)+'% · ';
+ const label=local+(f.llm ? 'Gemini '+Math.round(f.llm.ai_probability*100)+'% · Style rules '+Math.round(f.heuristic_score*100)+'%' : 'Gemini '+esc(f.judge_status));
+ return '<div class="evidence"><small>'+label+'</small>'+
+   reasons.map(reason=>'<p>'+esc(reason)+'</p>').join('')+
+   '<p>'+esc(f.explanation)+'</p>'+
+   (marks.length?'<small>Lines to review · '+(mode==='paste'?'Select a line to jump to it':'Source excerpts')+'</small>':'<small>No specific lines flagged.</small>')+
+   marks.map(m=>{
+     const tag=mode==='paste'?'button':'div';
+     return '<'+tag+' class="finding" '+(tag==='button'?'type="button" data-line="'+Number(m.line)+'"':'')+'><strong>Line '+Number(m.line)+'</strong><code>'+esc(m.excerpt)+'</code>'+esc(m.reason)+'</'+tag+'>';
+   }).join('')+'</div>';
+}
+$('result').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-line]');
+ if(button) focusLine(Number(button.dataset.line));
+});
+function render(r) {
+  const languages=[...new Set(r.files.map(f=>f.language||'Unknown'))];
+  if(mode==='paste'){
+    ++languageVersion;
+    clearTimeout(languageTimer);
+    $('language').textContent=languages[0]==='Unknown'?'Language unclear':languages[0];
+  }
+  flagged=mode==='paste'?(r.files[0]?.highlights||[]).map(m=>m.line):[];
+  drawMarks();
+  const pct = Number((r.overall_ai_score * 100).toFixed(1));
+  const color = tone(r.overall_ai_score);
+  const git = r.git && r.git.commits
+    ? `<span class="pill">${r.git.commits} commits · largest share ${Math.round(r.git.largest_commit_share * 100)}%</span>`
+    : '';
+  const files = (r.files || []).map(f => {
+    const p = Number((f.ai_score * 100).toFixed(1));
+    return `<div class="file" style="--tone:${tone(f.ai_score)}">
+      <code>${esc(f.file)} · ${esc(f.language||"Unknown")}</code>
+      <span class="pct">${p}%</span>
+      <div class="mini"><i style="width:${p}%"></i></div>
+      <span class="lines">${f.lines} nonblank lines</span>
+    </div>${r.files.length>1?'<details><summary>Review evidence</summary>'+evidence(f)+fileInfo(f,false)+'</details>':''}`;
+  }).join('');
+
+  const box = document.getElementById('result');
+  box.innerHTML = `
+    <div class="score-card">
+      <div class="ring" style="--pct:${pct};--tone:${color}"><span>${pct}%</span></div>
+      <div>
+        <span class="chip" style="--tone:${color}">AI-like score</span>
+        <h2 class="verdict">${esc(r.verdict)}</h2>
+        <p class="note">${esc(r.note)}</p>
+        <div class="meta">
+          <span class="pill">${languages.length===1?(languages[0]==='Unknown'?'Language unclear':esc(languages[0])):esc(languages.join(' · '))}</span>
+          <span class="pill">${r.files_analyzed} file${r.files_analyzed === 1 ? '' : 's'}</span>
+          <span class="pill">${r.llm_used ? 'Gemini review · ' + r.files.filter(f=>f.llm).length + '/' + r.files_analyzed + ' files reviewed' : 'Local review only'}</span>
+          ${r.judge_status === 'completed' ? '' : '<span class="pill">Gemini: '+esc(r.judge_status)+'</span>'}
+          ${git}
+        </div>
+      </div>
+    </div>
+    ${r.files.length===1?'<h3>Why this score?</h3>'+evidence(r.files[0]):'<p class="note">Scores are weighted by nonblank lines. Expand each file to see its evidence.</p>'}
+    <h3>File breakdown</h3><div class="files">${files}</div>`;
+  box.classList.add('show');enhance(r); if(innerWidth<850) box.parentElement.scrollIntoView({block:'start'});
+}
+
+$('dialog').querySelector('button').onclick=()=>$('dialog').close();
+for(const tab of ['paste','zip','github']) $('tab-'+tab).onclick=()=>show(tab);
+$('analyze').onclick=run;

@@ -1,0 +1,47 @@
+:root{--mint:#8b1e2d;--ink:#302421;--paper:#fffcf7;--wash:#f5ebdd;--green:#37664f;--blue:#395f90}
+body{background:radial-gradient(ellipse at 77% 10%,#f1d9c2,transparent 45%),var(--wash)}
+#analyze{background:linear-gradient(#d64535,#8b1e2d)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav.bar{margin-bottom:16px}
+.bar button,#collapse,.choice{padding:8px 12px;border-radius:9px;color:var(--mint);border:1px solid var(--line);background:var(--paper);font-size:13px}
+.bar button:hover,#collapse:hover,.choice:hover{background:var(--wash)}
+.bar label{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px;margin-right:auto}
+.bar input[type=checkbox]{width:16px;height:16px;accent-color:var(--mint)}
+.strip{padding:10px 16px;border-bottom:1px solid var(--line);color:var(--muted)}
+#expand,#collapse,#dialog .bar button:last-child{margin-left:auto}
+#syntax{position:absolute;inset:0 0 0 var(--gutter);pointer-events:none;overflow:hidden;margin:0;white-space:pre;font:14px/24px Menlo,monospace;padding:18px 16px;tab-size:4;color:var(--ink)}
+#syntax:after{content:"\A ";white-space:pre}
+#code.ink{color:transparent;background:transparent}
+#code.ink::selection{background:#ce805554;color:transparent}
+.hljs-keyword,.hljs-built_in,.hljs-literal,.hljs-selector-tag{color:var(--mint)}
+.hljs-comment,.hljs-quote{color:var(--muted)}
+.hljs-string,.hljs-attr{color:var(--green)}
+.hljs-number,.hljs-title,.hljs-type{color:var(--blue)}
+.wide #paste{position:fixed;inset:0;z-index:30;background:var(--paper);display:flex;flex-direction:column}
+.wide .editor{flex:1}.wide{overflow:hidden}.wide .grid>section{position:static}
+.folded aside>:not(h2){display:none!important}.folded .grid{grid-template-columns:minmax(0,1fr) 240px}
+dialog{width:min(900px,94vw);max-height:90vh;margin:auto;border:1px solid var(--line);border-radius:20px;padding:22px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#27171480;backdrop-filter:blur(4px)}
+#content{margin-top:16px;overflow-wrap:anywhere}
+.pair,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.pair textarea{position:static;display:block;height:35vh;resize:vertical;background:var(--wash);margin-top:6px;color:var(--ink)}
+.metrics>div,.entry{background:var(--wash);border-radius:10px;padding:12px;font-size:12px;line-height:1.6}
+.metrics strong{display:block;font:24px Georgia;color:var(--mint)}
+.entry{margin:8px 0}.bar small,small{color:var(--muted)}
+.heat{display:flex;gap:2px;margin:12px 0;min-height:26px}
+.heat button{flex:1;min-width:0;border-radius:3px;background:var(--line)}
+.heat button.hot{background:#d64535}.heat button.warm{background:#d29a65}.heat button.cool{background:#56876d}.heat button:hover{outline:2px solid var(--ink)}
+.fn{display:block;text-align:left;width:100%;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+details summary{cursor:pointer;color:var(--mint);margin-block:12px}
+#result .bar{margin-top:14px;gap:6px}#result .bar button{padding:7px 9px}
+@property --pct{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes meter{from{--pct:0}}
+.ring{animation:meter 1s ease-out}
+.scanning .radar{border-radius:50%;border:3px dashed var(--mint);animation:rotateMeter 4s linear infinite}
+.scanning .radar svg{animation:rotateMeter 4s linear infinite reverse}
+@keyframes rotateMeter{to{transform:rotate(360deg)}}
+.dark{color-scheme:dark;--ink:#f9ecdc;--paper:#292426;--wash:#1c191b;--line:#514044;--mint:#ff9587;--muted:#cfbab1;--green:#9acba9;--blue:#a7caff;--ai:#ff907e;--human:#9acba9;--mix:#eac481;background:#1c191b;color:var(--ink)}
+.dark :is(header,.panel,.modes,h2,.tools,.editor,#empty,#numbers,.pill,.finding,.drop,#github,input,#lineTotal,.mini){background:var(--paper);color:var(--ink);border-color:var(--line);box-shadow:none}
+.dark :is(.badge,.hero p,.evidence p,.finding code,.finding strong,.error,#code:not(.ink),.file code){color:var(--ink)}
+.dark .ring{background:conic-gradient(var(--tone) calc(var(--pct)*1%),var(--line) 0)}
+@media(max-width:849px){.folded .grid,.pair{grid-template-columns:1fr}.bar{gap:6px}.strip small{display:none}.bar button{padding:8px}.bar label{width:100%}}
