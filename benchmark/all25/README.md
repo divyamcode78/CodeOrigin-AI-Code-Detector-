@@ -1,0 +1,7 @@
+# Multilingual model and evaluation
+
+The app uses the weights in app/style_weights.json. The original model, detector and dependencies are in baseline, with no credentials. Run ../../.venv/bin/python compare.py here to replay both versions against the same cached judgments. Source snippets in samples.json are untrusted public excerpts or generated text. They are never executed. The test used Gemini 3.1 Flash-Lite, in ten batches, and filenames were withheld.
+
+Training used 10,248 rows including 5,194 examples shorter than 250 characters. Rows include excerpts of longer training records. Counts per language are in the weights. Run train.py with the included training.json using the separate training environment to export a new model to candidate. Back up the weights before retraining. The original CodeMirage training CSV is not bundled. Use the application virtual environment for replay, and a separate scikit-learn 1.10 environment for training. The original fresh benchmark relies on the old model, and can be replayed using baseline.detector.
+
+Human comparison samples are presumed human from pre-2021 sources. AI cases were written by Codex and Gemini 3.5 Flash-Lite. Content length was matched within each language. Some source excerpts are fragments. The Gemini group has a common cycling topic. Each language only has four test cases, so these results do not establish real-world accuracy. Author labels cannot be inferred with certainty.

@@ -1,0 +1,10 @@
+# Fresh comparison
+
+Source: HanxiGuo/CodeMirage revision 174c25ffa9e9f218f8526d403b3aba9631dcfc43. The earlier 100 samples were used for development. All 100 new examples are held out, with ten human and ten AI samples per language. Labels are dataset annotations. Results are specific to this distribution. The local model can learn repository conventions. Do not treat a prediction as proof.
+
+## Reproduction
+From the project benchmark directory place test.csv there and run the original sample.py. In this directory place train.csv, set PYTHONPATH=../.. and use Python 3.12. Run sample.py to select the initial candidates. The separate training environment uses scikit-learn 1.10.0. Run train.py there to reproduce style_weights.json (the deployed copy is in app). Training excludes whitespace-normalized matches with both the initial panel and previous examples. Run replace.py to substitute any test snippet with token five-gram Jaccard similarity over 0.8 to training or development data. Run audit.py to verify. Run evaluate.py with the project environment to replay the saved Gemini responses alongside the installed classifier. No live requests are needed to reproduce the comparison.
+
+The fitted model contains 140 gradient boosted trees on layout and lexical counts, plus a logistic regression on normalized binary tokens. The classifier uses up to 4,200 characters and contributes 70%, with 30% from the previous calibrated Gemini/style score. Old boundaries were 45/55, new boundaries are 42/58. Inputs below 250 characters retain the old scoring formula. Fewer than five nonblank lines yield no decision. With no Gemini response only strong local scores (at most 20% or at least 80%) issue a verdict. This fallback was not part of the accuracy study.
+
+Both versions receive identical Gemini 3.1 Flash-Lite responses in batches of ten unlabeled examples. Production single-file outputs can vary. The comparison file records zero-based test.csv row numbers and actual labels. Report accuracy among decisions separately from the fraction of all samples correct. False AI means a human example was labeled AI and false human is the reverse.
