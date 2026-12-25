@@ -144,7 +144,46 @@ textarea:focus-visible{outline:none}
 @media(max-width:490px){#count{display:flex;align-items:center;flex-wrap:wrap;gap:4px}#chars{margin-left:0;font-size:11px}.tools{gap:8px}}
 #numbers{position:absolute;top:0;left:0;min-height:calc(100% + 24px);width:var(--gutter);border-right:1px solid #e7d9c9;background:#faf2e7;color:#886a58;font:12px/24px Menlo,monospace;padding:18px 10px 0 0;white-space:pre;text-align:right;user-select:none;pointer-events:none}
 #numbers:not([hidden]) ~ textarea{left:var(--gutter);width:calc(100% - var(--gutter))}
-</style><link rel="stylesheet" href="/studio/ui.css"><link rel="stylesheet" href="/studio/archive.css"><link rel="stylesheet" href="/studio/repo.css"></head>
+</style><link rel="stylesheet" href="/studio/ui.css"><link rel="stylesheet" href="/studio/archive.css"><link rel="stylesheet" href="/studio/repo.css"><style>
+[hidden]{display:none!important}
+.sculpture,#marks,#syntax,#numbers{pointer-events:none}
+.modes button{touch-action:manipulation;justify-content:center;min-height:48px}
+#dropHint,.file code,.finding code,.pill{min-width:0;overflow-wrap:anywhere}
+#syntax,#code{font:14px/24px Menlo,monospace;padding:18px 16px;tab-size:4;letter-spacing:normal;font-variant-ligatures:none}
+@media(max-width:849px){
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ .grid,.folded .grid{grid-template-columns:minmax(0,1fr)}
+ .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 6px;gap:0;height:auto}
+ .modes button{font-size:clamp(12px,3.3vw,14px);min-width:0;padding:12px 1px;line-height:1.3}
+ .tools{height:auto;flex-wrap:wrap}
+ .tools button,.bar button,#repoAction,#collapse{min-height:44px;justify-content:center}
+ .bar,.tools,.repoField,.archiveButtons{min-width:0}
+ #github #url,#syntax,#code,.pair textarea{font-size:16px}
+ #syntax,#code{padding-inline:12px}
+ .wide #paste{height:100vh;height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+ .result{overflow-wrap:anywhere}
+}
+@media(max-width:570px){
+ .badge{display:none}
+ header .wrap{height:54px}
+ .hero{display:grid;grid-template-columns:minmax(0,1fr) 26%;align-items:center;padding:14px 0 18px}
+ .hero h1{grid-area:1/1;font-size:8vw;line-height:1.12}
+ .hero .sculpture{position:static;grid-area:1/2;width:100%;height:auto;overflow:hidden}
+ .hero p{grid-area:2/1/3/3;margin-top:6px;max-width:100%}
+ nav.bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ nav.bar label{grid-column:1/-1;min-height:36px}
+ nav.bar button{padding:6px 2px;font-size:12px}
+ .strip{padding:6px 10px}
+ .strip button{font-size:12px}
+ .repoCard h3,#archiveTitle{overflow-wrap:anywhere}
+ .archiveButtons{flex-wrap:wrap}
+ .tools #count{margin-right:auto}
+ .tools #chars{display:none}
+ .tools #language{width:100%}
+ .modes svg{display:none}
+ .result{padding:14px}
+}
+</style></head>
 <body>
 <header><div class="wrap"><div class="brand"><b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg></b>CodeOrigin</div>
 <span class="badge">Code authorship analysis</span></div></header><dialog id="dialog"><div class="bar"><strong id="title"></strong><button>Close ×</button></div><div id="content"></div></dialog>
@@ -244,6 +283,12 @@ textarea:focus-visible{outline:none}
 <g class="scanner-top"><use href="#edge" fill="url(#side)"/><use href="#tile" fill="url(#red)" stroke="#ff9773" stroke-width="1.5"/>
 <path d="M82 31L62 42L82 53M118 31L138 42L118 53M109 26L91 58" fill="none" stroke="#fff7e8" stroke-width="6"/></g></svg></div><h3>Ready to analyze</h3><p>Run an analysis to see the AI score, verdict, and file breakdown.</p></div></aside></div>
 <footer><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5M12 7v.5"/></svg>When Gemini is enabled, code excerpts are sent to Google. Remove secrets before analyzing.</footer></main>
-<script src="/studio/highlight.min.js"></script><script src="/studio/lang.js"></script><script src="/studio/jspdf.umd.min.js"></script><script src="/studio/browser.js"></script><script src="/studio/editor.js"></script>
-<script src="/studio/ui.js"></script><script src="/studio/archive.js"></script><script src="/studio/repo.js"></script></body>
-</html>
+<script src="/studio/editor.js?v=mobile2"></script>
+<script src="/studio/browser.js"></script>
+<script src="/studio/archive.js"></script>
+<script src="/studio/repo.js"></script>
+<script src="/studio/ui.js"></script>
+<script defer src="/studio/highlight.min.js"></script>
+<script defer src="/studio/lang.js"></script>
+<script defer src="/studio/jspdf.umd.min.js"></script>
+</body></html>
