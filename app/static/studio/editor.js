@@ -1,40 +1,3 @@
-
-// Move the individual ribs of the sculpture, keeping its ground shadow fixed.
-(() => {
-  const sculpture = document.querySelector('.sculpture');
-  const ribs = Array.from(sculpture.querySelectorAll('ellipse[transform]'), (rib, i) => ({
-    rib, x: rib.cx.baseVal.value, y: rib.cy.baseVal.value,
-    original: rib.getAttribute('transform'), phase: i * 0.067 + 0.7,
-    tilt: i * 0.066 - 1
-  }));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let visible = false, frame = 0, last = null, phase = 0;
-  function animate(now) {
-    if (last !== null) phase = (phase + Math.min(now - last, 64) * Math.PI / 8000) % (2 * Math.PI);
-    last = now;
-    for (const r of ribs) {
-      const dy = 85 + 29 * Math.sin(r.phase - phase) - r.y;
-      const angle = 30 * Math.sin(r.tilt - phase);
-      r.rib.setAttribute('transform', 'translate(0 ' + dy.toFixed(3) + ') rotate(' +
-        angle.toFixed(3) + ' ' + r.x + ' ' + r.y + ')');
-    }
-    frame = requestAnimationFrame(animate);
-  }
-  function sync() {
-    cancelAnimationFrame(frame);
-    last = null;
-    if (reduced.matches) {
-      phase = 0;
-      for (const r of ribs) r.rib.setAttribute('transform', r.original);
-    } else if (visible && !document.hidden) {
-      frame = requestAnimationFrame(animate);
-    }
-  }
-  reduced.addEventListener('change', sync);
-  document.addEventListener('visibilitychange', sync);
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(sculpture);
-})();
-
 const $ = id => document.getElementById(id), editor = $('code');
 let flagged=[], selectedLine=0;
 let numberedLines=0;
@@ -116,7 +79,6 @@ $('clear').onclick=()=>{editor.value='';update();editor.focus()};
 $('file').onchange=$('url').oninput=reset;
 document.onkeydown=e=>{if($('dialog').open)return;if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();$('analyze').click()}};
 if(!/Mac/.test(navigator.platform)) document.querySelector('kbd').textContent='Ctrl ↵';
-update();
 let mode = 'paste';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -130,6 +92,7 @@ function show(m) {
   reset(); mode = m;
   for (const id of ['paste', 'zip', 'github']) {
     document.getElementById(id).hidden = id !== m;
+    document.getElementById('tab-' + id).setAttribute('aria-pressed',String(id===m));
     document.getElementById('tab-' + id).classList.toggle('active', id === m);
   }
   document.getElementById('analyze-label').textContent =
@@ -283,3 +246,48 @@ function render(r) {
 $('dialog').querySelector('button').onclick=()=>$('dialog').close();
 for(const tab of ['paste','zip','github']) $('tab-'+tab).onclick=()=>show(tab);
 $('analyze').onclick=run;
+
+$('tab-paste').setAttribute('aria-pressed','true');
+update();
+document.addEventListener('DOMContentLoaded',()=>window.paint?.());
+// Decorative effects must never block tab initialization.
+if (window.IntersectionObserver && window.matchMedia && matchMedia('all').addEventListener) {
+
+// Move the individual ribs of the sculpture, keeping its ground shadow fixed.
+(() => {
+  const sculpture = document.querySelector('.sculpture');
+  const ribs = Array.from(sculpture.querySelectorAll('ellipse[transform]'), (rib, i) => ({
+    rib, x: rib.cx.baseVal.value, y: rib.cy.baseVal.value,
+    original: rib.getAttribute('transform'), phase: i * 0.067 + 0.7,
+    tilt: i * 0.066 - 1
+  }));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false, frame = 0, last = null, phase = 0;
+  function animate(now) {
+    if (last !== null) phase = (phase + Math.min(now - last, 64) * Math.PI / 8000) % (2 * Math.PI);
+    last = now;
+    for (const r of ribs) {
+      const dy = 85 + 29 * Math.sin(r.phase - phase) - r.y;
+      const angle = 30 * Math.sin(r.tilt - phase);
+      r.rib.setAttribute('transform', 'translate(0 ' + dy.toFixed(3) + ') rotate(' +
+        angle.toFixed(3) + ' ' + r.x + ' ' + r.y + ')');
+    }
+    frame = requestAnimationFrame(animate);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    last = null;
+    if (reduced.matches) {
+      phase = 0;
+      for (const r of ribs) r.rib.setAttribute('transform', r.original);
+    } else if (visible && !document.hidden) {
+      frame = requestAnimationFrame(animate);
+    }
+  }
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(sculpture);
+})();
+
+
+}
