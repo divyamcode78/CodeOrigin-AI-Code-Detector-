@@ -1,5 +1,10 @@
 <p align="center"><img src="app/static/studio/codeorigin.svg" width="88" alt="CodeOrigin logo"></p>
 <h1 align="center">CodeOrigin</h1>
+<p align="center">
+  <a href="https://codeorigin-ai-code-detector.onrender.com/">
+    <img src="https://img.shields.io/badge/Live_Demo-Visit_Website-CB3529?style=for-the-badge&logo=render&logoColor=white" alt="Live Demo">
+  </a>
+</p>
 
 CodeOrigin estimates whether source code looks human-written or AI-generated. Paste a snippet, upload a ZIP or enter a public GitHub repository to review file scores, flagged lines and the reasoning behind each result.
 
