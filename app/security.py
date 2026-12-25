@@ -50,6 +50,10 @@ def install(app):
         path=request.url.path
         def reject(status,message):
             return JSONResponse({'detail':message},status,headers={'Cache-Control':'no-store'})
+        # Render may probe the service over internal HTTP without public proxy headers.
+        # Only expose readiness here. All other routes retain host and TLS checks.
+        if request.method == 'GET' and path == '/readyz':
+            return JSONResponse({'ok': True}, headers={'Cache-Control':'no-store'})
         if ORIGIN:
             if headers.get('host') != urlsplit(ORIGIN).netloc:
                 return reject(400,'Unexpected host')
