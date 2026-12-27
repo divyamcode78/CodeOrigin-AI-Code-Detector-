@@ -16,7 +16,7 @@ from .language import detect
 from .auth import require_api_key
 from .config import settings
 from .detector import analyze_files
-from .ingest import (clone_github, files_from_dir, files_from_paste, files_from_zip,
+from .ingest import (LinkError, clone_github, files_from_dir, files_from_paste, files_from_zip,
                      git_signals, validate_github_url)
 
 # Resolve paths from this file, so the app works no matter which folder uvicorn starts in
@@ -39,7 +39,7 @@ class CodeIn(BaseModel):
 
 
 class GithubIn(BaseModel):
-    url: str = Field(max_length=300)
+    url: str = Field(max_length=4096)
 
 
 def new_job(request) -> str:
@@ -69,8 +69,13 @@ async def run_github_job(jid: str, url: str, local: bool) -> None:
         JOBS[jid]["status"] = "cloning"
         repo = await asyncio.to_thread(clone_github, url, tmp)
         files = await asyncio.to_thread(files_from_dir, repo)
+        if not files:
+            raise LinkError("No supported source files found in this selection.")
         git = await asyncio.to_thread(git_signals, repo)
         await run_files_job(jid, files, local, git)
+    except LinkError as exc:
+        JOBS[jid].update(status="failed", error=str(exc))
+        asyncio.get_running_loop().call_later(900,expire,jid)
     except Exception:
         JOBS[jid].update(status="failed", error="Unable to read this public repository. Check its URL and size.")
         asyncio.get_running_loop().call_later(900,expire,jid)
