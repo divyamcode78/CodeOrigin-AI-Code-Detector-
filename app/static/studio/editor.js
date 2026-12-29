@@ -23,7 +23,13 @@ function focusLine(n){
  editor.scrollIntoView({block:'center'});
  drawMarks();
 }
+function clearFileScores(){
+ const column=$('scoreColumn');
+ if(column)column.replaceWith(column.firstElementChild);
+}
+
 function reset(){
+ clearFileScores();
  $('result').replaceChildren();
  flagged=[]; selectedLine=0;drawMarks();
  $('result').classList.remove('show');
@@ -124,6 +130,7 @@ async function run() {
   try { await submitJob() } catch(e){setBusy(false,'');show(mode);fail(e.message)}
 }
 async function submitJob() {
+  clearFileScores();
   document.body.classList.remove('wide','folded');
   $('expand').textContent='⛶ Full screen';$('collapse').textContent='Hide';drawMarks();
   const err = document.getElementById('error');
@@ -215,7 +222,11 @@ function render(r) {
     const p = Number((f.ai_score * 100).toFixed(1));
     return `<div class="file" style="--tone:${tone(f.ai_score)}">
       <code>${esc(f.file)} · ${esc(f.language||"Unknown")}</code>
-      <span class="pct">${p}%</span>
+      ${mode==='paste' ? '<span class="pct">'+p+'%</span>' :
+        `<span style="text-align:right;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums">
+          <span style="color:var(--ai);white-space:nowrap">AI-like ${p}%</span><br>
+          <span style="color:var(--human);white-space:nowrap">Human-like ${Number((100-p).toFixed(1))}%</span>
+        </span>`}
       <div class="mini"><i style="width:${p}%"></i></div>
       <span class="lines">${f.lines} nonblank lines</span>
     </div>${r.files.length>1?'<details><summary>Review evidence</summary>'+evidence(f)+fileInfo(f,false)+'</details>':''}`;
@@ -240,7 +251,109 @@ function render(r) {
     </div>
     ${r.files.length===1?'<h3>Why this score?</h3>'+evidence(r.files[0]):'<p class="note">Scores are weighted by nonblank lines. Expand each file to see its evidence.</p>'}
     <h3>File breakdown</h3><div class="files">${files}</div>`;
-  box.classList.add('show');enhance(r); if(innerWidth<850) box.parentElement.scrollIntoView({block:'start'});
+  box.classList.add('show');enhance(r);
+  if(mode==='zip'||mode==='github'){
+    clearFileScores();
+    const input=$('error').closest('section');
+    const column=document.createElement('div');
+    column.id='scoreColumn';
+    column.style.minWidth='0';
+    input.before(column);
+    const scores=document.createElement('section');
+    scores.id='fileScores';
+    scores.className='panel';
+    scores.style.marginTop='20px';
+    scores.setAttribute('aria-label','File breakdown');
+    column.append(input,scores);
+    const list=box.querySelector('.files');
+    const heading=list.previousElementSibling;
+    const card=box.querySelector('.score-card');
+    card.querySelector('.chip').textContent='Overall AI-like score';
+    const header=document.createElement('h2');
+    header.textContent=heading.textContent;
+    heading.remove();
+    scores.append(header);
+    const layout=document.createElement('style');
+    layout.textContent=`
+      #fileScores .files{padding:8px 14px 14px}
+      #fileScores .note{padding:0 20px;font-size:12px}
+      #fileScores .file{grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:14px 10px;border-bottom:1px solid var(--line)}
+      #fileScores .file>span:first-of-type{display:flex;gap:14px;align-items:center}
+      #fileScores .file br{display:none}
+      #fileScores .mini{height:7px;background:var(--human);align-self:center}
+      #fileScores .mini i{background:var(--ai)}
+      #fileScores .lines{text-align:right}
+      #fileScores .bar{margin-left:auto}
+      #fileScores .bar button{font-size:12px}
+      @media(max-width:600px){
+        #fileScores .file{grid-template-columns:minmax(0,1fr)}
+        #fileScores .file>span:first-of-type{justify-content:space-between}
+        #fileScores .lines{text-align:left}
+        #fileScores h2{padding:0 12px;font-size:15px}
+      }`;
+    scores.append(layout);
+    const note=document.createElement('p');
+    note.className='note';
+    note.textContent='AI-like and human-like percentages estimate coding style. A 50/50 score is uncertain.';
+    scores.append(note);
+    if(r.files.length>1){
+      const filter=$('filter');
+      header.append(filter.parentElement);
+      const rows=Array.from(list.querySelectorAll('.file'));
+      const reviews=Array.from(list.children).filter(el=>el.tagName==='DETAILS');
+      const review=document.createElement('div');
+      const title=document.createElement('h3');
+      title.style.overflowWrap='anywhere';
+      review.append(title);
+      card.after(review);
+      let active;
+      function select(i){
+        if(active)active.setAttribute('aria-pressed','false');
+        active=rows[i];
+        active.setAttribute('aria-pressed','true');
+        title.textContent='File evidence · '+r.files[i].file;
+        review.replaceChildren(title,reviews[i]);
+      }
+      const style=document.createElement('style');
+      style.textContent='#fileScores .file{cursor:pointer;border-radius:10px;padding:12px 8px}#fileScores .file:hover,#fileScores .file[aria-pressed=true]{background:var(--wash);box-shadow:inset 3px 0 var(--mint)}';
+      scores.append(style);
+      rows.forEach((row,i)=>{
+        const detail=reviews[i];
+        detail.remove();
+        const content=document.createElement('div');
+        detail.querySelector('summary').remove();
+        content.append(...detail.childNodes);
+        reviews[i]=content;
+        row.tabIndex=0;
+        row.setAttribute('role','button');
+        row.setAttribute('aria-pressed','false');
+        row.onclick=()=>{
+          select(i);
+          if(document.body.classList.contains('folded'))$('collapse').click();
+          review.scrollIntoView({block:'nearest'});
+        };
+        row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}};
+      });
+      let only=false;
+      filter.onclick=()=>{
+        only=!only;
+        filter.textContent=only?'Show all files':'Flagged files only';
+        rows.forEach((row,i)=>row.hidden=only&&!r.files[i].highlights.length);
+        if(active.hidden)select(rows.findIndex(row=>!row.hidden));
+      };
+      select(Math.max(0,r.files.findIndex(f=>f.highlights.length)));
+      box.querySelectorAll('p.note').forEach(p=>{
+        if(p.textContent.startsWith('Scores are weighted'))p.textContent='Overall scores are weighted by nonblank lines.';
+      });
+    }else{
+      const why=box.querySelector('.evidence');
+      if(why)card.after(why.previousElementSibling,why);
+    }
+    scores.append(list);
+    if(innerWidth<850)scores.scrollIntoView({block:'start'});
+    return;
+  }
+  if(innerWidth<850) box.parentElement.scrollIntoView({block:'start'});
 }
 
 $('dialog').querySelector('button').onclick=()=>$('dialog').close();
