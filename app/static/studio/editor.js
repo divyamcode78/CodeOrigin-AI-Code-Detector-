@@ -1,3 +1,45 @@
+const panelLayout=document.createElement('style');
+panelLayout.textContent=`
+@media(max-width:849px){
+ #result.show{max-height:75dvh;overflow-y:auto;padding-top:0}
+ #result .score-card{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 0;border-bottom:1px solid var(--line)}
+ #result .score-card .ring{width:74px;height:74px;margin:0 auto 6px}
+ #result .ring span{width:62px;height:62px;font-size:16px}
+ #result .score-card h2{margin:5px 0;font-size:18px}
+ #fileScores .files{max-height:35dvh}
+}
+@media(min-width:850px){
+ .grid{align-items:stretch;overflow-anchor:none}
+ .grid>section.panel{position:static}
+ body:not(.folded) .grid>aside{display:flex;flex-direction:column;min-height:0;contain:size}
+ .grid>aside>h2{flex:none}
+ .grid>aside #empty{flex:1;height:auto}
+ .grid #result.show{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-top:0;scrollbar-gutter:stable}
+ #result .score-card{position:sticky;top:0;background:var(--paper);z-index:2;padding:12px 0;display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;text-align:left;border-bottom:1px solid var(--line)}
+ #result .score-card .ring{width:78px;height:78px;margin:0}
+ #result .ring span{width:66px;height:66px;font-size:17px}
+ #result .score-card h2{font-size:18px;padding:0;line-height:1.2}
+ #result .score-card .chip{font-size:12px}
+ #scoreColumn{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;height:clamp(574px,calc(100dvh - 36px),880px)}
+ #scoreColumn>.panel{margin:0!important;display:flex;flex-direction:column;min-height:0}
+ #scoreColumn .modes,#fileScores h2{height:48px;flex:none}
+ #scoreColumn .actions{padding:10px 16px 14px}
+ #scoreColumn #zip,#scoreColumn #github{flex:1;min-height:0;overflow:auto;padding:10px 16px 0;display:flex;flex-direction:column}
+ #scoreColumn #archiveZone,#scoreColumn .repoCard{min-height:min-content;flex:1;padding:8px 12px}
+ #scoreColumn .repoArt,#scoreColumn #archiveZone>svg{display:none}
+ #scoreColumn h3{font-size:21px;margin:0 0 4px}
+ #scoreColumn .repoField,#scoreColumn .archiveButtons{margin-top:6px}
+ #scoreColumn .archiveInfo{padding-top:5px}
+ #scoreColumn #repoStatus{margin-top:3px;min-height:0}
+ #fileScores .files{min-height:0;flex:1;max-height:none;overflow:auto;overscroll-behavior:contain}
+ #fileScores>h2,#fileScores>.note{flex:none}
+ #fileScores .file{min-width:0}
+ #result .finding code{white-space:pre-wrap;overflow-wrap:anywhere}
+ .grid:has(#result.show)>section #code,.grid:has(#result.show)>section #syntax{max-height:100%}
+ body:not(.wide) .grid:has(#result.show)>section .editor{height:clamp(200px,calc(100dvh - 306px),490px)}
+}
+`;
+document.head.append(panelLayout);
 const $ = id => document.getElementById(id), editor = $('code');
 let flagged=[], selectedLine=0;
 let numberedLines=0;
@@ -252,6 +294,11 @@ function render(r) {
     ${r.files.length===1?'<h3>Why this score?</h3>'+evidence(r.files[0]):'<p class="note">Scores are weighted by nonblank lines. Expand each file to see its evidence.</p>'}
     <h3>File breakdown</h3><div class="files">${files}</div>`;
   box.classList.add('show');enhance(r);
+  const cardTop=box.querySelector('.score-card');
+  const description=cardTop.querySelector('.note');
+  const badges=cardTop.querySelector('.meta');
+  cardTop.after(description,badges);
+  box.scrollTop=0;
   if(mode==='zip'||mode==='github'){
     clearFileScores();
     const input=$('error').closest('section');
@@ -330,7 +377,8 @@ function render(r) {
         row.onclick=()=>{
           select(i);
           if(document.body.classList.contains('folded'))$('collapse').click();
-          review.scrollIntoView({block:'nearest'});
+          if(innerWidth<850){box.scrollTop=0;box.parentElement.scrollIntoView({block:'start'})}
+          else box.scrollTop=0;
         };
         row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}};
       });
@@ -351,9 +399,10 @@ function render(r) {
     }
     scores.append(list);
     if(innerWidth<850)scores.scrollIntoView({block:'start'});
+    else column.scrollIntoView({block:'center'});
     return;
   }
-  if(innerWidth<850) box.parentElement.scrollIntoView({block:'start'});
+  box.parentElement.scrollIntoView({block:innerWidth<850?'start':'nearest'});
 }
 
 $('dialog').querySelector('button').onclick=()=>$('dialog').close();
